@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feliz 1er Mes, Mi Amor ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Canvas para partículas de corazones y confeti -->
+  <canvas id="particles-canvas"></canvas>
+
+  <!-- Pantalla 1: Sobre Digital Interactivo -->
+  <div id="envelope-overlay" class="envelope-overlay">
+    <div class="envelope-wrapper">
+      <p class="envelope-subtitle">Tengo una sorpresa para ti...</p>
+      <div id="envelope" class="envelope" role="button" tabindex="0" aria-label="Abrir carta de primer mes">
+        <div class="envelope-back"></div>
+        <div class="envelope-letter-preview">
+          <span>Feliz 1er Mes ❤️</span>
+        </div>
+        <div class="envelope-front"></div>
+        <div class="envelope-flap"></div>
+        <div class="wax-seal" id="open-envelope-btn">
+          <span class="seal-heart">❤️</span>
+        </div>
+      </div>
+      <p class="envelope-hint">Toca el sello de corazón para abrir</p>
+    </div>
+  </div>
+
+  <!-- Controles superiores flotantes (Música) -->
+  <div class="top-controls">
+    <button id="music-toggle" class="glass-pill-btn" title="Activar o pausar melodía">
+      <span id="music-icon">🎵</span>
+      <span id="music-label">Melodía: Off</span>
+    </button>
+  </div>
+
+  <!-- Contenido Principal -->
+  <main id="main-content" class="main-content hidden">
+    <!-- Hero Section -->
+    <header class="hero-section reveal">
+      <div class="badge-pill">✨ Celebrando nuestro comienzo • 18 de diciembre, 9:00 p. m. ✨</div>
+      <h1 class="hero-title">
+        Feliz Primer Mes,<br />
+        <span id="display-her-name" class="highlight-script">Mi Amor</span>
+      </h1>
+      <p class="hero-lead">
+        Un mes que cambió mis días por completo. Gracias por cada sonrisa, cada mensaje y cada momento a tu lado.
+      </p>
+
+      <!-- Contador en Tiempo Real -->
+      <div class="counter-card glass-card">
+        <p class="counter-label">Llevamos juntos exactamente:</p>
+        <div class="counter-grid">
+          <div class="counter-box">
+            <span id="days" class="counter-number">30</span>
+            <span class="counter-unit">Días</span>
+          </div>
+          <div class="counter-box">
+            <span id="hours" class="counter-number">00</span>
+            <span class="counter-unit">Horas</span>
+          </div>
+          <div class="counter-box">
+            <span id="minutes" class="counter-number">00</span>
+            <span class="counter-unit">Minutos</span>
+          </div>
+          <div class="counter-box">
+            <span id="seconds" class="counter-number">00</span>
+            <span class="counter-unit">Segundos</span>
+          </div>
+        </div>
+        <p class="counter-date-text">Desde el <span id="display-start-date">18 de noviembre de 2026 a las 9:00 p. m.</span> ❤️</p>
+        <p id="milestone-status" class="milestone-status"></p>
+      </div>
+    </header>
+
+    <!-- Sección Carta de Amor -->
+    <section class="section reveal">
+      <div class="letter-card">
+        <div class="letter-header">
+          <span class="letter-stamp">💌 Para ti</span>
+          <h2>Un mes a tu lado</h2>
+        </div>
+        <div class="letter-body">
+          <p id="display-letter-message">
+            Parece increíble que ya haya pasado un mes desde aquel 18 de noviembre a las 9 de la noche en que empezamos esta historia juntos. En este tiempo me he dado cuenta de lo afortunado que soy de tenerte en mi vida. Me encanta tu forma de ser, cómo iluminas mis días y lo bien que se siente estar contigo. Este es apenas el primer capítulo de todo lo bonito que quiero vivir contigo.
+          </p>
+        </div>
+        <div class="letter-footer">
+          <p class="signature-intro">Con todo mi cariño,</p>
+          <p id="display-my-name" class="signature-name">Tu novio ❤️</p>
+          <button id="send-love-btn" class="primary-btn small-btn">
+            Enviar un abrazo virtual 🤗
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección 6 Tarjetas 3D Flip -->
+    <section class="section reveal">
+      <div class="section-heading">
+        <span class="section-tag">Detalles que enamoran</span>
+        <h2>6 Razones por las que me encantas</h2>
+        <p class="section-desc">Toca cada tarjeta para descubrir lo que pienso de ti</p>
+      </div>
+
+      <div class="cards-grid">
+        <div class="flip-card" onclick="this.classList.toggle('flipped')">
+          <div class="flip-card-inner">
+            <div class="flip-card-front">
+              <span class="card-num">01</span>
+              <div class="card-icon">😊</div>
+              <h3>Tu sonrisa</h3>
+              <span class="tap-hint">Toca para abrir</span>
+            </div>
+            <div class="flip-card-back">
+              <p>Porque tienes la sonrisa más bonita del mundo y con solo verla logras alegrarme cualquier día difícil.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flip-card" onclick="this.classList.toggle('flipped')">
+          <div class="flip-card-inner">
+            <div class="flip-card-front">
+              <span class="card-num">02</span>
+              <div class="card-icon">💬</div>
+              <h3>Nuestras pláticas</h3>
+              <span class="tap-hint">Toca para abrir</span>
+            </div>
+            <div class="flip-card-back">
+              <p>Porque contigo el tiempo pasa volando; podemos hablar horas de cualquier cosa y siempre me haces reír.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flip-card" onclick="this.classList.toggle('flipped')">
+          <div class="flip-card-inner">
+            <div class="flip-card-front">
+              <span class="card-num">03</span>
+              <div class="card-icon">✨</div>
+              <h3>Tu forma de ser</h3>
+              <span class="tap-hint">Toca para abrir</span>
+            </div>
+            <div class="flip-card-back">
+              <p>Admiro lo linda, auténtica y especial que eres. Me haces sentir en paz y súper feliz de ser tu novio.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flip-card" onclick="this.classList.toggle('flipped')">
+          <div class="flip-card-inner">
+            <div class="flip-card-front">
+              <span class="card-num">04</span>
+              <div class="card-icon">👀</div>
+              <h3>Tu mirada</h3>
+              <span class="tap-hint">Toca para abrir</span>
+            </div>
+            <div class="flip-card-back">
+              <p>Porque cada vez que me miras siento que estoy exactamente en el lugar donde quiero estar.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flip-card" onclick="this.classList.toggle('flipped')">
+          <div class="flip-card-inner">
+            <div class="flip-card-front">
+              <span class="card-num">05</span>
+              <div class="card-icon">🫂</div>
+              <h3>Tus abrazos</h3>
+              <span class="tap-hint">Toca para abrir</span>
+            </div>
+            <div class="flip-card-back">
+              <p>Porque abrazarte se ha convertido en mi lugar favorito y mi mejor recarga de energía.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flip-card" onclick="this.classList.toggle('flipped')">
+          <div class="flip-card-inner">
+            <div class="flip-card-front">
+              <span class="card-num">06</span>
+              <div class="card-icon">💖</div>
+              <h3>Ser nosotros</h3>
+              <span class="tap-hint">Toca para abrir</span>
+            </div>
+            <div class="flip-card-back">
+              <p>Por lo bonito que nos llevamos y por todas las aventuras y meses que nos faltan por cumplir juntos.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección Galería Polaroid Interactiva -->
+    <section class="section reveal">
+      <div class="section-heading">
+        <span class="section-tag">Nuestros recuerdos</span>
+        <h2>Momentos que guardo en el corazón</h2>
+        <p class="section-desc">Haz clic en cada marco si quieres cambiar la foto o edita el texto debajo</p>
+      </div>
+
+      <div class="polaroid-grid">
+        <div class="polaroid-card tilt-left">
+          <div class="polaroid-photo" data-slot="0" title="Haz clic para subir o cambiar esta foto">
+            <img id="photo-img-0" src="img/foto1.jpg" alt="Recuerdo 1" onerror="this.classList.add('hidden'); document.getElementById('photo-ph-0').classList.remove('hidden');" />
+            <div class="photo-placeholder hidden" id="photo-ph-0">
+              <span>💑</span>
+              <p>Subir foto 1</p>
+            </div>
+          </div>
+          <p class="polaroid-caption" contenteditable="true" spellcheck="false">El comienzo de todo ❤️</p>
+          <input type="file" accept="image/*" class="hidden-file-input" data-slot="0" />
+        </div>
+
+        <div class="polaroid-card tilt-right">
+          <div class="polaroid-photo" data-slot="1" title="Haz clic para subir o cambiar esta foto">
+            <img id="photo-img-1" src="img/foto2.jpg" alt="Recuerdo 2" onerror="this.classList.add('hidden'); document.getElementById('photo-ph-1').classList.remove('hidden');" />
+            <div class="photo-placeholder hidden" id="photo-ph-1">
+              <span>😍</span>
+              <p>Subir foto 2</p>
+            </div>
+          </div>
+          <p class="polaroid-caption" contenteditable="true" spellcheck="false">Mi sonrisa favorita ✨</p>
+          <input type="file" accept="image/*" class="hidden-file-input" data-slot="1" />
+        </div>
+
+        <div class="polaroid-card tilt-left-sm">
+          <div class="polaroid-photo" data-slot="2" title="Haz clic para subir o cambiar esta foto">
+            <img id="photo-img-2" src="img/foto3.jpg" alt="Recuerdo 3" onerror="this.classList.add('hidden'); document.getElementById('photo-ph-2').classList.remove('hidden');" />
+            <div class="photo-placeholder hidden" id="photo-ph-2">
+              <span>🥰</span>
+              <p>Subir foto 3</p>
+            </div>
+          </div>
+          <p class="polaroid-caption" contenteditable="true" spellcheck="false">Contigo todo es mejor 💕</p>
+          <input type="file" accept="image/*" class="hidden-file-input" data-slot="2" />
+        </div>
+
+        <div class="polaroid-card tilt-right-sm">
+          <div class="polaroid-photo" data-slot="3" title="Haz clic para subir o cambiar esta foto">
+            <img id="photo-img-3" src="img/foto4.jpg" alt="Recuerdo 4" onerror="this.classList.add('hidden'); document.getElementById('photo-ph-3').classList.remove('hidden');" />
+            <div class="photo-placeholder hidden" id="photo-ph-3">
+              <span>🥂</span>
+              <p>Subir foto 4</p>
+            </div>
+          </div>
+          <p class="polaroid-caption" contenteditable="true" spellcheck="false">¡Por nuestro 1er mes! 🎉</p>
+          <input type="file" accept="image/*" class="hidden-file-input" data-slot="3" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección Pregunta Final & Cupón -->
+    <section class="section reveal final-section">
+      <div class="question-card glass-card">
+        <span class="section-tag">Una última pregunta...</span>
+        <h2>¿Seguimos sumando meses y momentos increíbles juntos?</h2>
+        <p class="question-sub">Elige tu respuesta con cuidado 🙈</p>
+
+        <div class="buttons-arena" id="buttons-arena">
+          <button id="yes-btn" class="primary-btn yes-btn">¡Sí, quiero! ❤️</button>
+          <button id="no-btn" class="secondary-btn no-btn">Déjame pensarlo 🙈</button>
+        </div>
+
+        <p id="playful-msg" class="playful-msg"></p>
+
+        <!-- Cupón Desbloqueable -->
+        <div id="coupon-container" class="coupon-container hidden">
+          <div class="coupon-ticket">
+            <div class="coupon-badge">🎟️ CUPÓN OFICIAL DE 1ER MES</div>
+            <h3>¡Felicidades, <span id="coupon-her-name">Mi Amor</span>!</h3>
+            <p class="coupon-reward" id="display-coupon-reward">
+              Válido por: Una cita romántica especial, tu comida favorita y abrazos ilimitados.
+            </p>
+            <div class="coupon-meta">
+              <span>Válido: Cuando tú digas ❤️</span>
+              <span>Sin fecha de expiración ✨</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>Hecho con todo mi ❤️ para celebrar nuestro primer mes juntos (18 de noviembre • 9:00 p. m.).</p>
+    </footer>
+  </main>
+
+  <!-- Botón Flotante para Personalizar -->
+  <button id="open-editor-btn" class="floating-edit-btn" title="Personalizar textos y fecha">
+    ✏️ Editar textos
+  </button>
+
+  <!-- Modal de Personalización -->
+  <div id="editor-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>✨ Personaliza tu sorpresa</h3>
+        <button id="close-editor-btn" class="close-modal-btn" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="form-group">
+          <span>Nombre o apodo de ella:</span>
+          <input type="text" id="input-her-name" placeholder="Ej. Mi Amor, Princesa, Sofía..." />
+        </label>
+
+        <label class="form-group">
+          <span>Tu firma:</span>
+          <input type="text" id="input-my-name" placeholder="Ej. Tu novio ❤️" />
+        </label>
+
+        <label class="form-group">
+          <span>Fecha y hora exacta en que empezaron:</span>
+          <input type="datetime-local" id="input-start-date" />
+        </label>
+
+        <label class="form-group">
+          <span>Mensaje de la carta:</span>
+          <textarea id="input-letter-message" rows="4"></textarea>
+        </label>
+
+        <label class="form-group">
+          <span>Premio del cupón final:</span>
+          <input type="text" id="input-coupon-reward" />
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button id="export-photos-btn" class="secondary-btn" title="Guarda las fotos nuevas directamente en tu carpeta img/">
+          📁 Guardar fotos en img/
+        </button>
+        <button id="preview-mode-btn" class="secondary-btn" title="Oculta el botón de editar para enviársela">
+          👁️ Ocultar botón editar
+        </button>
+        <button id="save-settings-btn" class="primary-btn">
+          Guardar cambios ❤️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
