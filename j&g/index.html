@@ -25,10 +25,11 @@
         <div class="envelope-front"></div>
         <div class="envelope-flap"></div>
         <div class="wax-seal" id="open-envelope-btn">
-          <span class="seal-heart">❤️</span>
+          <span class="seal-heart" id="seal-icon">❤️</span>
         </div>
       </div>
-      <p class="envelope-hint">Toca el sello de corazón para abrir</p>
+      <div id="envelope-countdown" class="envelope-countdown hidden"></div>
+      <p id="envelope-hint" class="envelope-hint">Toca el sello de corazón para abrir</p>
     </div>
   </div>
 
@@ -88,7 +89,7 @@
         </div>
         <div class="letter-body">
           <p id="display-letter-message">
-            Parece increíble que ya haya pasado un mes desde aquel 18 de noviembre a las 9 de la noche en que empezamos esta historia juntos. En este tiempo me he dado cuenta de lo afortunado que soy de tenerte en mi vida. Me encanta tu forma de ser, cómo iluminas mis días y lo bien que se siente estar contigo. Este es apenas el primer capítulo de todo lo bonito que quiero vivir contigo.
+            Me parece increíble que ya pasó un mes a tu lado, amor. Aún recuerdo el día en que te pedí ser mi novia y lo nervioso que estaba. En este tiempo que llevamos me he dado cuenta de que soy muy afortunado de tenerte en mi vida. Amo cómo eres, cómo haces mis días más felices con solo un mensaje y lo hermoso que me siento estando contigo. Este es apenas el primer capítulo de nuestra historia.
           </p>
         </div>
         <div class="letter-footer">
@@ -119,7 +120,7 @@
               <span class="tap-hint">Toca para abrir</span>
             </div>
             <div class="flip-card-back">
-              <p>Porque tienes la sonrisa más bonita del mundo y con solo verla logras alegrarme cualquier día difícil.</p>
+              <p>Porque tienes esa sonrisa que, cada vez que la veo, me enamora un poco más… y nunca me cansaría de verla.</p>
             </div>
           </div>
         </div>
@@ -133,7 +134,7 @@
               <span class="tap-hint">Toca para abrir</span>
             </div>
             <div class="flip-card-back">
-              <p>Porque contigo el tiempo pasa volando; podemos hablar horas de cualquier cosa y siempre me haces reír.</p>
+              <p>Porque cada vez que estoy contigo el tiempo se me va volando, aunque a veces quisiera detenerlo solo para poder quedarme un poquito más a tu lado.</p>
             </div>
           </div>
         </div>
@@ -201,7 +202,9 @@
       <div class="section-heading">
         <span class="section-tag">Nuestros recuerdos</span>
         <h2>Momentos que guardo en el corazón</h2>
-        <p class="section-desc">Haz clic en cada marco si quieres cambiar la foto o edita el texto debajo</p>
+        <p class="section-desc">
+          A lo mejor hoy no hay fotos aquí porque sé que no eres tan fan de tomarte —y no pasa nada, porque nuestros mejores momentos los guardo en el corazón. Pero el día que te nazca, aquí siempre podremos subir algunas juntos ❤️
+        </p>
       </div>
 
       <div class="polaroid-grid">
@@ -253,6 +256,16 @@
           <input type="file" accept="image/*" class="hidden-file-input" data-slot="3" />
         </div>
       </div>
+
+      <!-- Barra para guardar/descargar las fotos elegidas listas para la carpeta img/ del repositorio -->
+      <div id="polaroid-save-bar" class="polaroid-save-bar hidden">
+        <p class="polaroid-save-note">
+          ¿Quieres conservar estas fotos en la página? Guárdalas aquí ya nombradas para la carpeta <code>img/</code> del repositorio:
+        </p>
+        <button id="polaroid-export-btn" class="secondary-btn small-btn" title="Guardar o descargar las fotos como foto1.jpg - foto4.jpg">
+          📁 Guardar fotos en img/
+        </button>
+      </div>
     </section>
 
     <!-- Sección Pregunta Final & Cupón -->
@@ -275,7 +288,7 @@
             <div class="coupon-badge">🎟️ CUPÓN OFICIAL DE 1ER MES</div>
             <h3>¡Felicidades, <span id="coupon-her-name">Mi Amor</span>!</h3>
             <p class="coupon-reward" id="display-coupon-reward">
-              Válido por: Una cita romántica especial, tu comida favorita y abrazos ilimitados.
+              Válido por: Un día haciendo el plan tranquilo que tú elijas, toda mi atención, abrazos y besos ilimitados.
             </p>
             <div class="coupon-meta">
               <span>Válido: Cuando tú digas ❤️</span>
@@ -321,7 +334,7 @@
 
         <label class="form-group">
           <span>Mensaje de la carta:</span>
-          <textarea id="input-letter-message" rows="4"></textarea>
+          <textarea id="input-letter-message" rows="5"></textarea>
         </label>
 
         <label class="form-group">

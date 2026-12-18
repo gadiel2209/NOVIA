@@ -1,0 +1,9 @@
+Carpeta para tus fotos del 1er mes.
+
+Guarda aquí las imágenes con estos nombres exactos para que la página las cargue automáticamente desde el repositorio:
+- foto1.jpg
+- foto2.jpg
+- foto3.jpg
+- foto4.jpg
+
+Mientras alguna de estas fotos no exista, la tarjeta Polaroid mostrará su emoji correspondiente (💑, 😍, 🥰, 🥂) sin errores.

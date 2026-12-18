@@ -3,16 +3,17 @@
    Inicio de la relación: 18 de noviembre de 2026 a las 9:00 p. m.
    Aniversario de 1 mes: 18 de diciembre de 2026 a las 9:00 p. m.
    ========================================================= */
-const STORAGE_KEY = "anniversary_1m_data_v2";
+const STORAGE_KEY = "anniversary_1m_data_v3";
+const BLOQUEAR_HASTA_LA_HORA = true; // Cambia a false temporalmente si quieres abrirlo antes para probar o editar
 
 const DEFAULT_DATA = {
   herName: "Mi Amor",
   myName: "Tu novio ❤️",
-  startDate: "2026-11-18T21:00",
+  startDate: "2026-11-18T9:00",
   letterMessage:
-    "Parece increíble que ya haya pasado un mes desde aquel 18 de noviembre a las 9 de la noche en que empezamos esta historia juntos. En este tiempo me he dado cuenta de lo afortunado que soy de tenerte en mi vida. Me encanta tu forma de ser, cómo iluminas mis días y lo bien que se siente estar contigo. Este es apenas el primer capítulo de todo lo bonito que quiero vivir contigo.",
+    "Me parece increíble que ya pasó un mes a tu lado, amor. Aún recuerdo el día en que te pedí ser mi novia y lo nervioso que estaba. En este tiempo que llevamos me he dado cuenta de que soy muy afortunado de tenerte en mi vida. Amo cómo eres, cómo haces mis días más felices con solo un mensaje y lo hermoso que me siento estando contigo. Este es apenas el primer capítulo de nuestra historia.",
   couponReward:
-    "Válido por: Una cita romántica especial, tu comida favorita y abrazos ilimitados."
+    "Válido por: Un día haciendo el plan tranquilo que tú elijas, toda mi atención, abrazos y besos ilimitados."
 };
 
 let appData = loadSavedData();
@@ -39,6 +40,26 @@ function parseStartDateTime(dateTimeStr) {
   const [year, month, day] = datePart.split("-").map(Number);
   const [hour, minute] = timePart.split(":").map(Number);
   return new Date(year, month - 1, day, hour || 0, minute || 0, 0);
+}
+
+function getOneMonthTarget() {
+  const start = parseStartDateTime(appData.startDate);
+  return new Date(
+    start.getFullYear(),
+    start.getMonth() + 1,
+    start.getDate(),
+    start.getHours(),
+    start.getMinutes(),
+    0
+  );
+}
+
+function isSameCalendarDay(a, b) {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
 }
 
 /* =========================================================
@@ -91,19 +112,24 @@ function updateCounter() {
   document.getElementById("minutes").textContent = String(minutes).padStart(2, "0");
   document.getElementById("seconds").textContent = String(seconds).padStart(2, "0");
 
-  // Calcular fecha exacta del 1er mes (1 mes después de start)
-  const oneMonthTarget = new Date(
-    start.getFullYear(),
-    start.getMonth() + 1,
-    start.getDate(),
-    start.getHours(),
-    start.getMinutes(),
-    0
-  );
+  const oneMonthTarget = getOneMonthTarget();
+  const formattedTime = oneMonthTarget.toLocaleTimeString("es-MX", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true
+  });
 
   const statusEl = document.getElementById("milestone-status");
   if (now >= oneMonthTarget) {
-    statusEl.textContent = "🎉 ¡Feliz Primer Mes cumplido hoy a las 9:00 p. m.! ❤️";
+    if (isSameCalendarDay(now, oneMonthTarget)) {
+      statusEl.textContent = `🎉 ¡Feliz Primer Mes cumplido hoy a las ${formattedTime}! ❤️`;
+    } else {
+      const targetDateStr = oneMonthTarget.toLocaleDateString("es-MX", {
+        day: "numeric",
+        month: "long"
+      });
+      statusEl.textContent = `🎉 ¡Feliz Primer Mes cumplido el ${targetDateStr} a las ${formattedTime}! ❤️`;
+    }
     if (!milestoneCelebrated && !document.getElementById("main-content").classList.contains("hidden")) {
       milestoneCelebrated = true;
       launchConfettiBurst(90);
@@ -115,22 +141,108 @@ function updateCounter() {
     const remMins = Math.floor((remainingMs % (1000 * 60 * 60)) / (1000 * 60));
 
     if (remDays > 0) {
-      statusEl.textContent = `✨ Faltan ${remDays}d ${remHours}h ${remMins}m para nuestro 1er mes (18 dic, 9:00 p. m.)`;
+      statusEl.textContent = `✨ Faltan ${remDays}d ${remHours}h ${remMins}m para nuestro 1er mes (18 dic, ${formattedTime})`;
     } else {
-      statusEl.textContent = `✨ ¡Hoy a las 9:00 p. m. cumplimos el mes! Faltan ${remHours}h ${remMins}m`;
+      statusEl.textContent = `✨ ¡Hoy a las ${formattedTime} cumplimos el mes! Faltan ${remHours}h ${remMins}m`;
     }
   }
 }
 
 /* =========================================================
-   SOBRE DIGITAL INTERACTIVO
+   SOBRE DIGITAL INTERACTIVO (BLOQUEADO HASTA LAS 9:00 P. M.)
    ========================================================= */
 const envelope = document.getElementById("envelope");
 const envelopeOverlay = document.getElementById("envelope-overlay");
 const mainContent = document.getElementById("main-content");
+const sealIcon = document.getElementById("seal-icon");
+const envelopeCountdown = document.getElementById("envelope-countdown");
+const envelopeHint = document.getElementById("envelope-hint");
+let lockMsgTimeout = null;
+
+function isEnvelopeUnlocked() {
+  if (!BLOQUEAR_HASTA_LA_HORA) return true;
+  return new Date() >= getOneMonthTarget();
+}
+
+function updateEnvelopeLock() {
+  if (envelope.classList.contains("open")) return;
+
+  const target = getOneMonthTarget();
+  const now = new Date();
+  const formattedTime = target.toLocaleTimeString("es-MX", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true
+  });
+
+  if (!BLOQUEAR_HASTA_LA_HORA || now >= target) {
+    envelope.classList.remove("locked");
+    envelope.setAttribute("aria-disabled", "false");
+    sealIcon.textContent = "❤️";
+    envelopeCountdown.classList.add("hidden");
+    if (!lockMsgTimeout) {
+      envelopeHint.textContent = "Toca el sello de corazón para abrir";
+    }
+    return;
+  }
+
+  envelope.classList.add("locked");
+  envelope.setAttribute("aria-disabled", "true");
+  sealIcon.textContent = "🔒";
+  envelopeCountdown.classList.remove("hidden");
+
+  const totalSec = Math.max(0, Math.ceil((target - now) / 1000));
+  const remDays = Math.floor(totalSec / 86400);
+  const remHours = Math.floor((totalSec % 86400) / 3600);
+  const remMins = Math.floor((totalSec % 3600) / 60);
+  const remSecs = totalSec % 60;
+
+  if (remDays > 0) {
+    envelopeCountdown.textContent = `⏳ ${remDays}d ${String(remHours).padStart(2, "0")}h ${String(remMins).padStart(2, "0")}m ${String(remSecs).padStart(2, "0")}s`;
+  } else {
+    envelopeCountdown.textContent = `⏳ ${String(remHours).padStart(2, "0")}:${String(remMins).padStart(2, "0")}:${String(remSecs).padStart(2, "0")}`;
+  }
+
+  if (!lockMsgTimeout) {
+    if (isSameCalendarDay(now, target)) {
+      envelopeHint.textContent = `Se abrirá hoy a las ${formattedTime} ❤️`;
+    } else {
+      const formattedDate = target.toLocaleDateString("es-MX", {
+        day: "numeric",
+        month: "long"
+      });
+      envelopeHint.textContent = `Se abrirá el ${formattedDate} a las ${formattedTime} ❤️`;
+    }
+  }
+}
+
+function showLockedFeedback() {
+  const target = getOneMonthTarget();
+  const formattedTime = target.toLocaleTimeString("es-MX", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true
+  });
+
+  envelope.classList.remove("shake");
+  void envelope.offsetWidth;
+  envelope.classList.add("shake");
+
+  envelopeHint.textContent = `¡Aún no es hora! Vuelve a las ${formattedTime} 🙈`;
+  clearTimeout(lockMsgTimeout);
+  lockMsgTimeout = setTimeout(() => {
+    lockMsgTimeout = null;
+    updateEnvelopeLock();
+  }, 2500);
+}
 
 function openEnvelope() {
   if (envelope.classList.contains("open")) return;
+  if (!isEnvelopeUnlocked()) {
+    showLockedFeedback();
+    return;
+  }
+
   envelope.classList.add("open");
   launchConfettiBurst(80);
 
@@ -147,9 +259,57 @@ envelope.addEventListener("keydown", (e) => {
 });
 
 /* =========================================================
-   GALERÍA POLAROID (CARGA DESDE img/ + SUBIDA INTERACTIVA)
+   GALERÍA POLAROID (CARGA DESDE img/ + SUBIDA Y EXPORTACIÓN)
    ========================================================= */
 const selectedPhotoFiles = [null, null, null, null];
+const polaroidSaveBar = document.getElementById("polaroid-save-bar");
+
+// Convierte cualquier imagen estándar (PNG, WebP, etc.) a un JPG real y ligero para Git
+function convertToJpegBlob(file, maxSize = 1600, quality = 0.9) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = () => {
+      try {
+        let width = img.naturalWidth;
+        let height = img.naturalHeight;
+        if (width > maxSize || height > maxSize) {
+          const ratio = Math.min(maxSize / width, maxSize / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+
+        const tempCanvas = document.createElement("canvas");
+        tempCanvas.width = width;
+        tempCanvas.height = height;
+        const tempCtx = tempCanvas.getContext("2d");
+        tempCtx.fillStyle = "#ffffff";
+        tempCtx.fillRect(0, 0, width, height);
+        tempCtx.drawImage(img, 0, 0, width, height);
+
+        tempCanvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(objectUrl);
+            resolve(blob || file);
+          },
+          "image/jpeg",
+          quality
+        );
+      } catch (err) {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      }
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+
+    img.src = objectUrl;
+  });
+}
 
 document.querySelectorAll(".polaroid-photo").forEach((photoBox) => {
   const slot = Number(photoBox.dataset.slot);
@@ -157,7 +317,7 @@ document.querySelectorAll(".polaroid-photo").forEach((photoBox) => {
   const imgEl = document.getElementById(`photo-img-${slot}`);
   const phEl = document.getElementById(`photo-ph-${slot}`);
 
-  // Si aún no existe img/fotoX.jpg en la carpeta, mostrar placeholder sin icono roto
+  // Si aún no existe img/fotoX.jpg en el repositorio, mostrar el emoji placeholder
   imgEl.addEventListener("error", () => {
     imgEl.classList.add("hidden");
     phEl.classList.remove("hidden");
@@ -177,6 +337,7 @@ document.querySelectorAll(".polaroid-photo").forEach((photoBox) => {
     if (!file) return;
 
     selectedPhotoFiles[slot] = file;
+    polaroidSaveBar.classList.remove("hidden");
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -189,46 +350,58 @@ document.querySelectorAll(".polaroid-photo").forEach((photoBox) => {
   });
 });
 
-// Guardar las fotos seleccionadas dentro de la carpeta local img/ como foto1.jpg..foto4.jpg
-document.getElementById("export-photos-btn").addEventListener("click", async () => {
+// Guardar las fotos elegidas dentro de la carpeta img/ (o descargarlas ya nombradas foto1.jpg..foto4.jpg)
+async function exportSelectedPhotosToImg() {
   const hasAnyFile = selectedPhotoFiles.some((f) => f !== null);
   if (!hasAnyFile) {
     alert("Primero haz clic en alguna tarjeta Polaroid para elegir una foto nueva.");
     return;
   }
 
-  // En Chrome/Edge de escritorio permite elegir la carpeta img/ y guardar directo ahí
+  // En Chrome/Edge de escritorio permite elegir la carpeta local img/ y guardar directo ahí
   if ("showDirectoryPicker" in window) {
     try {
       const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
       for (let i = 0; i < selectedPhotoFiles.length; i++) {
         const file = selectedPhotoFiles[i];
         if (!file) continue;
+        const jpegBlob = await convertToJpegBlob(file);
         const fileHandle = await dirHandle.getFileHandle(`foto${i + 1}.jpg`, { create: true });
         const writable = await fileHandle.createWritable();
-        await writable.write(file);
+        await writable.write(jpegBlob);
         await writable.close();
       }
-      alert("¡Listo! Las fotos se guardaron como foto1.jpg - foto4.jpg en la carpeta seleccionada.");
+      alert("¡Listo! Las fotos se guardaron como foto1.jpg - foto4.jpg en la carpeta seleccionada. Ya puedes subir esa carpeta img/ a tu repositorio de Git.");
       return;
     } catch (err) {
       if (err.name === "AbortError") return;
     }
   }
 
-  // Respaldo: descarga las fotos ya renombradas para moverlas a img/
-  selectedPhotoFiles.forEach((file, i) => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
+  // Respaldo para celular u otros navegadores: descarga cada foto ya renombrada para moverla/subirla a img/
+  let count = 0;
+  for (let i = 0; i < selectedPhotoFiles.length; i++) {
+    const file = selectedPhotoFiles[i];
+    if (!file) continue;
+    const jpegBlob = await convertToJpegBlob(file);
+    const url = URL.createObjectURL(jpegBlob);
     const a = document.createElement("a");
     a.href = url;
     a.download = `foto${i + 1}.jpg`;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
-  });
-});
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    count++;
+    if (count > 0) {
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+  alert("Fotos descargadas como foto1.jpg - foto4.jpg. Guárdalas dentro de la carpeta img/ y súbelas al repositorio de Git para que queden permanentes.");
+}
+
+document.getElementById("export-photos-btn").addEventListener("click", exportSelectedPhotosToImg);
+document.getElementById("polaroid-export-btn").addEventListener("click", exportSelectedPhotosToImg);
 
 /* =========================================================
    PREGUNTA FINAL JUGUETONA Y CUPÓN
@@ -239,12 +412,25 @@ const playfulMsg = document.getElementById("playful-msg");
 const couponContainer = document.getElementById("coupon-container");
 
 const dodgeMessages = [
-  "¿Segura? Piénsalo bien 😜",
-  "¡Error 404: Esa opción no existe! 💕",
-  "Ese botón es solo de adorno 🙈",
-  "¡Intenta con el botón rojo mejor! ❤️",
-  "¿Cómo que pensarlo? ¡Si hacemos gran equipo! 🥰"
+  "Ándale, amor… sabes que sí quieres ❤️",
+  "¿De verdad lo vas a pensar? Yo ya te elegí a ti 🙈",
+  "Ese botón no sirve, mejor dale al de al lado 💕",
+  "Ni lo intentes, no te vas a escapar de mí 😘",
+  "Con esa sonrisa que tienes, ¿me vas a decir que lo piensas? 🥰",
+  "Pista: el botón correcto es el rojo 💖",
+  "Bueno… si logras atraparlo, igual te doy abrazos y besos 😜"
 ];
+
+const noBtnLabels = [
+  "¿Segura, amor? 👀",
+  "Aquí no es 🙈",
+  "Ups, me moví 😜",
+  "Casi me atrapas 🙈",
+  "Sé que sí quieres 💕",
+  "Mejor el otro 👉",
+  "Ándale, dale al rojo ❤️"
+];
+
 let dodgeIndex = 0;
 
 function dodgeNoButton() {
@@ -252,6 +438,7 @@ function dodgeNoButton() {
   const offsetY = (Math.random() - 0.5) * 70;
   noBtn.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
   playfulMsg.textContent = dodgeMessages[dodgeIndex % dodgeMessages.length];
+  noBtn.textContent = noBtnLabels[dodgeIndex % noBtnLabels.length];
   dodgeIndex++;
 }
 
@@ -404,6 +591,7 @@ saveSettingsBtn.addEventListener("click", () => {
   saveData();
   renderTexts();
   updateCounter();
+  updateEnvelopeLock();
   editorModal.classList.add("hidden");
   launchConfettiBurst(40);
 });
@@ -426,7 +614,7 @@ function triggerScrollReveal() {
         }
       });
     },
-    { threshold: 0.12 }
+    { threshold: 0.05 }
   );
   reveals.forEach((el) => observer.observe(el));
 }
@@ -434,4 +622,8 @@ function triggerScrollReveal() {
 // Inicialización
 renderTexts();
 updateCounter();
-setInterval(updateCounter, 1000);
+updateEnvelopeLock();
+setInterval(() => {
+  updateCounter();
+  updateEnvelopeLock();
+}, 1000);
