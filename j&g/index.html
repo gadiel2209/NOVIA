@@ -33,6 +33,46 @@
     </div>
   </div>
 
+  <!-- Modal de Contraseña para Abrir el Sobre -->
+  <div id="password-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="password-modal-title">
+    <div class="modal-card password-modal-card" id="password-modal-card">
+      <div class="modal-header">
+        <h3 id="password-modal-title">🔒 Antes de abrir el sobre...</h3>
+        <button id="close-password-btn" type="button" class="close-modal-btn" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="password-form" class="password-form" autocomplete="off">
+        <p class="password-desc">Ingresa la contraseña secreta para descubrir tu sorpresa ❤️</p>
+        <p class="password-hint-pill">💡 Pista: tu cumpleaños</p>
+
+        <div class="password-input-wrap">
+          <input
+            type="password"
+            id="envelope-password-input"
+            class="password-input"
+            inputmode="numeric"
+            placeholder="Escribe la contraseña"
+            autocomplete="off"
+            aria-label="Contraseña para abrir el sobre"
+          />
+          <button
+            type="button"
+            id="toggle-password-btn"
+            class="toggle-password-btn"
+            aria-label="Mostrar u ocultar contraseña"
+            title="Mostrar u ocultar contraseña"
+          >👁️</button>
+        </div>
+
+        <p id="password-error" class="password-error hidden" role="alert"></p>
+
+        <div class="password-modal-footer">
+          <button type="button" id="cancel-password-btn" class="secondary-btn small-btn">Cancelar</button>
+          <button type="submit" id="submit-password-btn" class="primary-btn small-btn">Desbloquear ❤️</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Controles superiores flotantes (Música) -->
   <div class="top-controls">
     <button id="music-toggle" class="glass-pill-btn" title="Activar o pausar melodía">
@@ -287,7 +327,7 @@
 
         <!-- Cupón Desbloqueable -->
         <div id="coupon-container" class="coupon-container hidden">
-          <div class="coupon-ticket">
+          <div class="coupon-ticket" id="coupon-ticket">
             <div class="coupon-badge">🎟️ CUPÓN OFICIAL DE 1ER MES</div>
             <h3>¡Felicidades, <span id="coupon-her-name">Mi Amor</span>!</h3>
             <p class="coupon-reward" id="display-coupon-reward">
@@ -298,6 +338,13 @@
               <span>Sin fecha de expiración ✨</span>
             </div>
           </div>
+
+          <div class="coupon-actions">
+            <button id="download-coupon-btn" type="button" class="primary-btn coupon-download-btn">
+              📥 Descargar cupón
+            </button>
+          </div>
+          <p id="coupon-download-status" class="coupon-download-status hidden" role="status" aria-live="polite"></p>
         </div>
       </div>
     </section>

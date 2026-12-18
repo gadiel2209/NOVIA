@@ -4,7 +4,9 @@
    Aniversario de 1 mes: 18 de diciembre de 2026 a las 9:00 p. m.
    ========================================================= */
 const STORAGE_KEY = "anniversary_1m_data_v3";
-const BLOQUEAR_HASTA_LA_HORA = true; // Cambia a false temporalmente si quieres abrirlo antes para probar o editar
+const BLOQUEAR_HASTA_LA_HORA = false; // Cambia a false temporalmente si quieres abrirlo antes para probar o editar
+const ENVELOPE_PASSWORD = "1010"; // Contraseña para abrir el sobre
+const PASSWORD_HINT = "tu cumpleaños"; // Pista que se muestra al pedir la contraseña
 
 /* =========================================================
    CONEXIÓN A SUPABASE STORAGE (FOTOS EN LA NUBE SIN GIT)
@@ -268,13 +270,44 @@ function showLockedFeedback() {
   }, 2500);
 }
 
-function openEnvelope() {
-  if (envelope.classList.contains("open")) return;
-  if (!isEnvelopeUnlocked()) {
-    showLockedFeedback();
-    return;
-  }
+const passwordModal = document.getElementById("password-modal");
+const passwordModalCard = document.getElementById("password-modal-card");
+const passwordForm = document.getElementById("password-form");
+const passwordInput = document.getElementById("envelope-password-input");
+const passwordError = document.getElementById("password-error");
+const togglePasswordBtn = document.getElementById("toggle-password-btn");
+const closePasswordBtn = document.getElementById("close-password-btn");
+const cancelPasswordBtn = document.getElementById("cancel-password-btn");
 
+let isPasswordUnlocked = false;
+
+function showPasswordModal() {
+  passwordError.classList.add("hidden");
+  passwordError.textContent = "";
+  passwordInput.value = "";
+  passwordInput.type = "password";
+  togglePasswordBtn.textContent = "👁️";
+  passwordModal.classList.remove("hidden");
+  passwordInput.focus();
+}
+
+function hidePasswordModal() {
+  passwordModal.classList.add("hidden");
+  passwordError.classList.add("hidden");
+  passwordError.textContent = "";
+}
+
+function showPasswordError(message) {
+  passwordError.textContent = message;
+  passwordError.classList.remove("hidden");
+  passwordModalCard.classList.remove("shake");
+  void passwordModalCard.offsetWidth;
+  passwordModalCard.classList.add("shake");
+  passwordInput.focus();
+  passwordInput.select();
+}
+
+function performEnvelopeOpen() {
   envelope.classList.add("open");
   launchConfettiBurst(80);
 
@@ -285,9 +318,64 @@ function openEnvelope() {
   }, 900);
 }
 
+function openEnvelope() {
+  if (envelope.classList.contains("open")) return;
+  if (!isEnvelopeUnlocked()) {
+    showLockedFeedback();
+    return;
+  }
+  if (!isPasswordUnlocked) {
+    showPasswordModal();
+    return;
+  }
+
+  performEnvelopeOpen();
+}
+
+passwordForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const entered = passwordInput.value.trim();
+
+  if (!entered) {
+    showPasswordError(`Escribe la contraseña primero 🙈 Pista: ${PASSWORD_HINT}`);
+    return;
+  }
+
+  if (entered === ENVELOPE_PASSWORD) {
+    isPasswordUnlocked = true;
+    hidePasswordModal();
+    performEnvelopeOpen();
+  } else {
+    showPasswordError(`Contraseña incorrecta 😅 Pista: ${PASSWORD_HINT}`);
+  }
+});
+
+togglePasswordBtn.addEventListener("click", () => {
+  const isHidden = passwordInput.type === "password";
+  passwordInput.type = isHidden ? "text" : "password";
+  togglePasswordBtn.textContent = isHidden ? "🙈" : "👁️";
+  passwordInput.focus();
+});
+
+closePasswordBtn.addEventListener("click", hidePasswordModal);
+cancelPasswordBtn.addEventListener("click", hidePasswordModal);
+
+passwordModal.addEventListener("click", (e) => {
+  if (e.target === passwordModal) hidePasswordModal();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !passwordModal.classList.contains("hidden")) {
+    hidePasswordModal();
+  }
+});
+
 envelope.addEventListener("click", openEnvelope);
 envelope.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" || e.key === " ") openEnvelope();
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    openEnvelope();
+  }
 });
 
 /* =========================================================
@@ -591,8 +679,445 @@ yesBtn.addEventListener("click", () => {
   couponContainer.classList.remove("hidden");
   playfulMsg.textContent = "¡Sabía que dirías que sí! Te quiero muchísimo ❤️";
   noBtn.classList.add("hidden");
+  prepareCouponImage();
   launchConfettiBurst(110);
 });
+
+/* =========================================================
+   GENERAR Y DESCARGAR EL CUPÓN COMO IMAGEN PNG
+   (Sin mostrar vista previa duplicada debajo)
+   ========================================================= */
+const downloadCouponBtn = document.getElementById("download-coupon-btn");
+const couponDownloadStatus = document.getElementById("coupon-download-status");
+
+let cachedCouponDataUrl = "";
+let couponStatusTimeout = null;
+let couponRenderVersion = 0;
+
+function setCouponDownloadStatus(message, type = "info", autoHideMs = 0) {
+  if (!couponDownloadStatus) return;
+  clearTimeout(couponStatusTimeout);
+  couponDownloadStatus.textContent = message;
+  couponDownloadStatus.classList.remove("hidden", "is-error", "is-success");
+  if (type === "error") couponDownloadStatus.classList.add("is-error");
+  if (type === "success") couponDownloadStatus.classList.add("is-success");
+
+  if (autoHideMs > 0) {
+    couponStatusTimeout = setTimeout(() => {
+      couponDownloadStatus.classList.add("hidden");
+    }, autoHideMs);
+  }
+}
+
+function traceRoundedRect(c, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rr, y);
+  c.lineTo(x + w - rr, y);
+  c.arcTo(x + w, y, x + w, y + rr, rr);
+  c.lineTo(x + w, y + h - rr);
+  c.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+  c.lineTo(x + rr, y + h);
+  c.arcTo(x, y + h, x, y + h - rr, rr);
+  c.lineTo(x, y + rr);
+  c.arcTo(x, y, x + rr, y, rr);
+  c.closePath();
+}
+
+function traceTicketPath(c, x, y, w, h, r, notchR) {
+  const cy = y + h / 2;
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.lineTo(x + w - r, y);
+  c.arcTo(x + w, y, x + w, y + r, r);
+  c.lineTo(x + w, cy - notchR);
+  c.arc(x + w, cy, notchR, -Math.PI / 2, Math.PI / 2, true);
+  c.lineTo(x + w, y + h - r);
+  c.arcTo(x + w, y + h, x + w - r, y + h, r);
+  c.lineTo(x + r, y + h);
+  c.arcTo(x, y + h, x, y + h - r, r);
+  c.lineTo(x, cy + notchR);
+  c.arc(x, cy, notchR, Math.PI / 2, -Math.PI / 2, true);
+  c.lineTo(x, y + r);
+  c.arcTo(x, y, x + r, y, r);
+  c.closePath();
+}
+
+function drawVectorHeart(c, cx, cy, size, fill) {
+  c.save();
+  c.translate(cx, cy);
+  c.beginPath();
+  const topCurveHeight = size * 0.3;
+  c.moveTo(0, topCurveHeight);
+  c.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
+  c.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.45, 0, size);
+  c.bezierCurveTo(0, (size + topCurveHeight) / 1.45, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
+  c.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
+  c.closePath();
+  c.fillStyle = fill;
+  c.fill();
+  c.restore();
+}
+
+function drawVectorSparkle(c, cx, cy, outerR, fill) {
+  c.save();
+  c.translate(cx, cy);
+  c.beginPath();
+  const innerR = outerR * 0.32;
+  for (let i = 0; i < 8; i++) {
+    const rad = i % 2 === 0 ? outerR : innerR;
+    const angle = (i * Math.PI) / 4 - Math.PI / 2;
+    const px = Math.cos(angle) * rad;
+    const py = Math.sin(angle) * rad;
+    if (i === 0) c.moveTo(px, py);
+    else c.lineTo(px, py);
+  }
+  c.closePath();
+  c.fillStyle = fill;
+  c.fill();
+  c.restore();
+}
+
+function wrapCanvasText(c, text, maxWidth) {
+  const paragraphs = String(text || "").split(/\r?\n/);
+  const lines = [];
+
+  paragraphs.forEach((paragraph) => {
+    const words = paragraph.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      lines.push("");
+      return;
+    }
+
+    let current = "";
+    words.forEach((word) => {
+      const candidate = current ? `${current} ${word}` : word;
+      if (c.measureText(candidate).width <= maxWidth) {
+        current = candidate;
+      } else {
+        if (current) lines.push(current);
+        if (c.measureText(word).width <= maxWidth) {
+          current = word;
+        } else {
+          let chunk = "";
+          for (const ch of word) {
+            if (c.measureText(chunk + ch).width <= maxWidth) {
+              chunk += ch;
+            } else {
+              if (chunk) lines.push(chunk);
+              chunk = ch;
+            }
+          }
+          current = chunk;
+        }
+      }
+    });
+    if (current) lines.push(current);
+  });
+
+  return lines.length > 0 ? lines : [""];
+}
+
+function renderCouponCanvas() {
+  const W = 1200;
+  const outerPad = 48;
+  const ticketX = outerPad;
+  const ticketW = W - outerPad * 2;
+  const maxHeadingW = ticketW - 190;
+  const maxRewardW = ticketW - 220;
+
+  // Lienzo temporal para medir líneas de texto antes de fijar la altura
+  const measureCanvas = document.createElement("canvas");
+  const mctx = measureCanvas.getContext("2d");
+
+  const headingText = `¡Felicidades, ${appData.herName}!`;
+  let headingSize = 58;
+  mctx.font = `700 ${headingSize}px "Playfair Display", Georgia, serif`;
+  while (headingSize > 42 && mctx.measureText(headingText).width > maxHeadingW) {
+    headingSize -= 2;
+    mctx.font = `700 ${headingSize}px "Playfair Display", Georgia, serif`;
+  }
+  const headingLines = wrapCanvasText(mctx, headingText, maxHeadingW);
+  const headingLineH = Math.round(headingSize * 1.2);
+
+  const rewardSize = 34;
+  const rewardLineH = 50;
+  mctx.font = `600 ${rewardSize}px "Plus Jakarta Sans", system-ui, -apple-system, sans-serif`;
+  const rewardLines = wrapCanvasText(mctx, appData.couponReward, maxRewardW);
+
+  const topInnerPad = 70;
+  const badgeH = 52;
+  const gapAfterBadge = 40;
+  const headingH = headingLines.length * headingLineH;
+  const gapAfterHeading = 24;
+  const flourishH = 26;
+  const gapAfterFlourish = 32;
+  const rewardH = rewardLines.length * rewardLineH;
+  const gapBeforeDivider = 36;
+  const gapAfterDivider = 28;
+  const metaH = 34;
+  const gapAfterMeta = 22;
+  const footerH = 28;
+  const bottomInnerPad = 62;
+
+  const contentH =
+    topInnerPad +
+    badgeH +
+    gapAfterBadge +
+    headingH +
+    gapAfterHeading +
+    flourishH +
+    gapAfterFlourish +
+    rewardH +
+    gapBeforeDivider +
+    2 +
+    gapAfterDivider +
+    metaH +
+    gapAfterMeta +
+    footerH +
+    bottomInnerPad;
+
+  const ticketH = Math.max(664, contentH);
+  const H = ticketH + outerPad * 2;
+  const ticketY = outerPad;
+
+  const cCanvas = document.createElement("canvas");
+  cCanvas.width = W;
+  cCanvas.height = H;
+  const c = cCanvas.getContext("2d");
+
+  // Fondo exterior crema-rosado
+  const bgGrad = c.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, "#fff1f2");
+  bgGrad.addColorStop(0.5, "#ffe4e6");
+  bgGrad.addColorStop(1, "#fdf2f8");
+  c.fillStyle = bgGrad;
+  c.fillRect(0, 0, W, H);
+
+  // Sombra suave detrás del boleto
+  c.save();
+  c.shadowColor = "rgba(180, 128, 30, 0.24)";
+  c.shadowBlur = 38;
+  c.shadowOffsetY = 16;
+  traceTicketPath(c, ticketX, ticketY, ticketW, ticketH, 34, 28);
+  const ticketGrad = c.createLinearGradient(ticketX, ticketY, ticketX + ticketW, ticketY + ticketH);
+  ticketGrad.addColorStop(0, "#fffdf5");
+  ticketGrad.addColorStop(0.5, "#fffbeb");
+  ticketGrad.addColorStop(1, "#fef3c7");
+  c.fillStyle = ticketGrad;
+  c.fill();
+  c.restore();
+
+  // Borde exterior dorado sutil
+  traceTicketPath(c, ticketX, ticketY, ticketW, ticketH, 34, 28);
+  c.lineWidth = 3;
+  c.strokeStyle = "rgba(212, 175, 55, 0.55)";
+  c.stroke();
+
+  // Borde interior punteado dorado (alejado de las muescas laterales)
+  c.save();
+  traceRoundedRect(c, ticketX + 42, ticketY + 26, ticketW - 84, ticketH - 52, 22);
+  c.setLineDash([12, 9]);
+  c.lineWidth = 3;
+  c.strokeStyle = "#d4af37";
+  c.stroke();
+  c.restore();
+
+  // Detalles suaves en las esquinas
+  drawVectorHeart(c, ticketX + 82, ticketY + 56, 20, "rgba(225, 29, 72, 0.2)");
+  drawVectorHeart(c, ticketX + ticketW - 82, ticketY + 56, 20, "rgba(225, 29, 72, 0.2)");
+  drawVectorSparkle(c, ticketX + 82, ticketY + ticketH - 64, 13, "rgba(212, 175, 55, 0.55)");
+  drawVectorSparkle(c, ticketX + ticketW - 82, ticketY + ticketH - 64, 13, "rgba(212, 175, 55, 0.55)");
+
+  // Centrar verticalmente el bloque de contenido si el boleto quedó con alto mínimo
+  const extraSpace = Math.max(0, ticketH - contentH);
+  let cursorY = ticketY + topInnerPad + extraSpace / 2;
+  const centerX = W / 2;
+
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+
+  // Insignia superior dorada
+  const badgeText = "CUPÓN OFICIAL DE 1ER MES";
+  c.font = '700 22px "Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
+  const badgeW = c.measureText(badgeText).width + 110;
+  traceRoundedRect(c, centerX - badgeW / 2, cursorY, badgeW, badgeH, 999);
+  c.fillStyle = "#d4af37";
+  c.fill();
+
+  drawVectorSparkle(c, centerX - badgeW / 2 + 28, cursorY + badgeH / 2, 10, "#ffffff");
+  drawVectorSparkle(c, centerX + badgeW / 2 - 28, cursorY + badgeH / 2, 10, "#ffffff");
+  c.fillStyle = "#ffffff";
+  c.fillText(badgeText, centerX, cursorY + badgeH / 2 + 1);
+  cursorY += badgeH + gapAfterBadge;
+
+  // Título principal
+  c.font = `700 ${headingSize}px "Playfair Display", Georgia, serif`;
+  c.fillStyle = "#78350f";
+  headingLines.forEach((line) => {
+    c.fillText(line, centerX, cursorY + headingLineH / 2);
+    cursorY += headingLineH;
+  });
+  cursorY += gapAfterHeading;
+
+  // Ornamento central con corazón
+  c.strokeStyle = "rgba(212, 175, 55, 0.65)";
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(centerX - 150, cursorY + flourishH / 2);
+  c.lineTo(centerX - 28, cursorY + flourishH / 2);
+  c.moveTo(centerX + 28, cursorY + flourishH / 2);
+  c.lineTo(centerX + 150, cursorY + flourishH / 2);
+  c.stroke();
+  drawVectorHeart(c, centerX, cursorY + 2, 22, "#e11d48");
+  cursorY += flourishH + gapAfterFlourish;
+
+  // Texto del premio
+  c.font = `600 ${rewardSize}px "Plus Jakarta Sans", system-ui, -apple-system, sans-serif`;
+  c.fillStyle = "#92400e";
+  rewardLines.forEach((line) => {
+    c.fillText(line, centerX, cursorY + rewardLineH / 2);
+    cursorY += rewardLineH;
+  });
+  cursorY += gapBeforeDivider;
+
+  // Línea divisoria punteada
+  c.save();
+  c.setLineDash([8, 8]);
+  c.lineWidth = 2;
+  c.strokeStyle = "rgba(212, 175, 55, 0.55)";
+  c.beginPath();
+  c.moveTo(ticketX + 110, cursorY);
+  c.lineTo(ticketX + ticketW - 110, cursorY);
+  c.stroke();
+  c.restore();
+  cursorY += 2 + gapAfterDivider;
+
+  // Metadatos del cupón
+  c.font = '700 24px "Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
+  c.fillStyle = "#b45309";
+  const leftMeta = "Válido: Cuando tú digas";
+  const rightMeta = "Sin fecha de expiración";
+  const sepText = "•";
+  const metaY = cursorY + metaH / 2;
+
+  const wLeft = c.measureText(leftMeta).width;
+  const wSep = c.measureText(sepText).width;
+  const wRight = c.measureText(rightMeta).width;
+  const iconPad = 28;
+  const totalMetaW = wLeft + iconPad + 24 + wSep + 24 + wRight + iconPad;
+  let mx = centerX - totalMetaW / 2;
+
+  c.textAlign = "left";
+  c.fillText(leftMeta, mx, metaY);
+  mx += wLeft + 14;
+  drawVectorHeart(c, mx + 4, metaY - 9, 18, "#e11d48");
+  mx += iconPad + 10;
+  c.fillText(sepText, mx, metaY);
+  mx += wSep + 24;
+  c.fillText(rightMeta, mx, metaY);
+  mx += wRight + 14;
+  drawVectorSparkle(c, mx + 4, metaY, 10, "#d4af37");
+
+  cursorY += metaH + gapAfterMeta;
+
+  // Firma y fecha del 1er mes
+  const targetDate = getOneMonthTarget();
+  const formattedTarget = targetDate.toLocaleDateString("es-MX", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+  c.textAlign = "center";
+  c.font = '600 20px "Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
+  c.fillStyle = "rgba(161, 98, 7, 0.85)";
+  c.fillText(`De: ${appData.myName}   •   1er Mes (${formattedTarget})`, centerX, cursorY + footerH / 2);
+
+  return cCanvas;
+}
+
+function dataUrlToBlob(dataUrl) {
+  const parts = dataUrl.split(",");
+  const mimeMatch = parts[0].match(/:(.*?);/);
+  const mime = mimeMatch ? mimeMatch[1] : "image/png";
+  const binary = atob(parts[1]);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+
+function getReadyCouponDataUrl() {
+  if (cachedCouponDataUrl) return cachedCouponDataUrl;
+  cachedCouponDataUrl = renderCouponCanvas().toDataURL("image/png");
+  return cachedCouponDataUrl;
+}
+
+function prepareCouponImage() {
+  cachedCouponDataUrl = "";
+  const myVersion = ++couponRenderVersion;
+
+  const runRender = () => {
+    if (myVersion !== couponRenderVersion) return;
+    try {
+      cachedCouponDataUrl = renderCouponCanvas().toDataURL("image/png");
+    } catch (err) {
+      console.warn("No se pudo pre-generar la imagen del cupón:", err);
+    }
+  };
+
+  if (document.fonts && document.fonts.ready) {
+    Promise.race([
+      document.fonts.ready,
+      new Promise((resolve) => setTimeout(resolve, 1200))
+    ]).then(runRender);
+  } else {
+    runRender();
+  }
+}
+
+function triggerCouponDownload(dataUrl) {
+  const a = document.createElement("a");
+  let blobUrl = "";
+
+  try {
+    const blob = dataUrlToBlob(dataUrl);
+    blobUrl = URL.createObjectURL(blob);
+    a.href = blobUrl;
+  } catch (err) {
+    a.href = dataUrl;
+  }
+
+  a.download = "cupon-primer-mes.png";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  if (blobUrl) {
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+  }
+}
+
+if (downloadCouponBtn) {
+  downloadCouponBtn.addEventListener("click", () => {
+    try {
+      const dataUrl = getReadyCouponDataUrl();
+      triggerCouponDownload(dataUrl);
+      setCouponDownloadStatus(
+        "✅ ¡Cupón descargado como cupon-primer-mes.png!",
+        "success",
+        5000
+      );
+    } catch (err) {
+      console.error("Error al descargar el cupón:", err);
+      setCouponDownloadStatus(
+        "❌ No se pudo generar la imagen. Intenta de nuevo.",
+        "error"
+      );
+    }
+  });
+}
 
 /* =========================================================
    ABRAZO VIRTUAL Y PARTÍCULAS (CANVAS)
@@ -734,6 +1259,7 @@ saveSettingsBtn.addEventListener("click", () => {
   renderTexts();
   updateCounter();
   updateEnvelopeLock();
+  prepareCouponImage();
   editorModal.classList.add("hidden");
   launchConfettiBurst(40);
 });
@@ -765,6 +1291,7 @@ function triggerScrollReveal() {
 renderTexts();
 updateCounter();
 updateEnvelopeLock();
+prepareCouponImage();
 setInterval(() => {
   updateCounter();
   updateEnvelopeLock();
