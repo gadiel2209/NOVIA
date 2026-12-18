@@ -4,7 +4,7 @@
    Aniversario de 1 mes: 18 de diciembre de 2026 a las 9:00 p. m.
    ========================================================= */
 const STORAGE_KEY = "anniversary_1m_data_v3";
-const BLOQUEAR_HASTA_LA_HORA = false; // Cambia a false temporalmente si quieres abrirlo antes para probar o editar
+const BLOQUEAR_HASTA_LA_HORA = true; // Cambia a false temporalmente si quieres abrirlo antes para probar o editar
 
 /* =========================================================
    CONEXIÓN A SUPABASE STORAGE (FOTOS EN LA NUBE SIN GIT)
