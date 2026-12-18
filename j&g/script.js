@@ -4,12 +4,44 @@
    Aniversario de 1 mes: 18 de diciembre de 2026 a las 9:00 p. m.
    ========================================================= */
 const STORAGE_KEY = "anniversary_1m_data_v3";
-const BLOQUEAR_HASTA_LA_HORA = true; // Cambia a false temporalmente si quieres abrirlo antes para probar o editar
+const BLOQUEAR_HASTA_LA_HORA = false; // Cambia a false temporalmente si quieres abrirlo antes para probar o editar
+
+/* =========================================================
+   CONEXIÓN A SUPABASE STORAGE (FOTOS EN LA NUBE SIN GIT)
+   Ya está conectado a tu proyecto de Supabase (bucket público: "fotos").
+   NUNCA pongas aquí la llave "secret" ni "service_role".
+   ========================================================= */
+const SUPABASE_URL = "https://cawdatrwphnvcyxqxhrg.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_5dzTAA4oxipwi7seMRA5ag_7ZXci0QS";
+const SUPABASE_BUCKET = "fotos";
+
+function initSupabaseClient() {
+  const url = SUPABASE_URL.trim();
+  const key = SUPABASE_PUBLISHABLE_KEY.trim();
+  if (
+    typeof window.supabase === "undefined" ||
+    !url ||
+    !key ||
+    url.includes("PEGA_AQUI") ||
+    key.includes("PEGA_AQUI") ||
+    !url.startsWith("https://")
+  ) {
+    return null;
+  }
+  try {
+    return window.supabase.createClient(url, key);
+  } catch (err) {
+    console.warn("No se pudo iniciar Supabase:", err);
+    return null;
+  }
+}
+
+const supabaseClient = initSupabaseClient();
 
 const DEFAULT_DATA = {
   herName: "Mi Amor",
   myName: "Tu novio ❤️",
-  startDate: "2026-11-18T9:00",
+  startDate: "2026-11-18T21:00",
   letterMessage:
     "Me parece increíble que ya pasó un mes a tu lado, amor. Aún recuerdo el día en que te pedí ser mi novia y lo nervioso que estaba. En este tiempo que llevamos me he dado cuenta de que soy muy afortunado de tenerte en mi vida. Amo cómo eres, cómo haces mis días más felices con solo un mensaje y lo hermoso que me siento estando contigo. Este es apenas el primer capítulo de nuestra historia.",
   couponReward:
@@ -259,13 +291,32 @@ envelope.addEventListener("keydown", (e) => {
 });
 
 /* =========================================================
-   GALERÍA POLAROID (CARGA DESDE img/ + SUBIDA Y EXPORTACIÓN)
+   GALERÍA POLAROID (NUBE SUPABASE + RESPALDO LOCAL img/)
    ========================================================= */
 const selectedPhotoFiles = [null, null, null, null];
+const isUploadingSlot = [false, false, false, false];
 const polaroidSaveBar = document.getElementById("polaroid-save-bar");
+const photoUploadStatus = document.getElementById("photo-upload-status");
+const exportPhotosModalBtn = document.getElementById("export-photos-btn");
+let statusHideTimeout = null;
 
-// Convierte cualquier imagen estándar (PNG, WebP, etc.) a un JPG real y ligero para Git
-function convertToJpegBlob(file, maxSize = 1600, quality = 0.9) {
+function setPhotoStatus(message, type = "info", autoHideMs = 0) {
+  if (!photoUploadStatus) return;
+  clearTimeout(statusHideTimeout);
+  photoUploadStatus.textContent = message;
+  photoUploadStatus.classList.remove("hidden", "is-error", "is-success");
+  if (type === "error") photoUploadStatus.classList.add("is-error");
+  if (type === "success") photoUploadStatus.classList.add("is-success");
+
+  if (autoHideMs > 0) {
+    statusHideTimeout = setTimeout(() => {
+      photoUploadStatus.classList.add("hidden");
+    }, autoHideMs);
+  }
+}
+
+// Convierte cualquier imagen estándar (PNG, WebP, etc.) a un JPG real y ligero
+function convertToJpegBlob(file, maxSize = 1600, quality = 0.88) {
   return new Promise((resolve) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
@@ -311,13 +362,37 @@ function convertToJpegBlob(file, maxSize = 1600, quality = 0.9) {
   });
 }
 
+function getCloudPhotoUrl(slot) {
+  const fileName = `foto${slot + 1}.jpg`;
+  const { data } = supabaseClient.storage
+    .from(SUPABASE_BUCKET)
+    .getPublicUrl(fileName);
+  return `${data.publicUrl}?t=${Date.now()}`;
+}
+
+function loadInitialPhotos() {
+  for (let slot = 0; slot < 4; slot++) {
+    const imgEl = document.getElementById(`photo-img-${slot}`);
+    if (supabaseClient) {
+      imgEl.src = getCloudPhotoUrl(slot);
+    } else {
+      imgEl.src = `img/foto${slot + 1}.jpg`;
+    }
+  }
+}
+
+// Ocultar el botón de respaldo local cuando Supabase ya está activo
+if (supabaseClient && exportPhotosModalBtn) {
+  exportPhotosModalBtn.classList.add("hidden");
+}
+
 document.querySelectorAll(".polaroid-photo").forEach((photoBox) => {
   const slot = Number(photoBox.dataset.slot);
   const fileInput = document.querySelector(`.hidden-file-input[data-slot="${slot}"]`);
   const imgEl = document.getElementById(`photo-img-${slot}`);
   const phEl = document.getElementById(`photo-ph-${slot}`);
 
-  // Si aún no existe img/fotoX.jpg en el repositorio, mostrar el emoji placeholder
+  // Si aún no hay foto subida (ni en Supabase ni en img/), mostrar el emoji placeholder
   imgEl.addEventListener("error", () => {
     imgEl.classList.add("hidden");
     phEl.classList.remove("hidden");
@@ -330,27 +405,89 @@ document.querySelectorAll(".polaroid-photo").forEach((photoBox) => {
     }
   });
 
-  photoBox.addEventListener("click", () => fileInput.click());
+  photoBox.addEventListener("click", () => {
+    if (!isUploadingSlot[slot]) fileInput.click();
+  });
 
-  fileInput.addEventListener("change", (e) => {
+  fileInput.addEventListener("change", async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
     selectedPhotoFiles[slot] = file;
-    polaroidSaveBar.classList.remove("hidden");
 
+    // Vista previa instantánea en pantalla
     const reader = new FileReader();
     reader.onload = (event) => {
       imgEl.src = event.target.result;
       imgEl.classList.remove("hidden");
       phEl.classList.add("hidden");
-      launchConfettiBurst(25);
     };
     reader.readAsDataURL(file);
+
+    // Si Supabase aún no está configurado, mostrar la barra de respaldo local
+    if (!supabaseClient) {
+      polaroidSaveBar.classList.remove("hidden");
+      launchConfettiBurst(20);
+      setPhotoStatus(
+        "Vista previa lista. Para que se vea en cualquier teléfono, pega tu URL y llave pública en script.js.",
+        "info",
+        6500
+      );
+      fileInput.value = "";
+      return;
+    }
+
+    // Subida automática a Supabase Storage (visible al instante en cualquier teléfono)
+    isUploadingSlot[slot] = true;
+    photoBox.classList.add("uploading");
+    setPhotoStatus(`⏳ Subiendo foto ${slot + 1} para que ambos la vean...`, "info");
+
+    try {
+      const jpegBlob = await convertToJpegBlob(file);
+      const fileName = `foto${slot + 1}.jpg`;
+      const contentType = jpegBlob.type || file.type || "image/jpeg";
+
+      const { error } = await supabaseClient.storage
+        .from(SUPABASE_BUCKET)
+        .upload(fileName, jpegBlob, {
+          contentType,
+          cacheControl: "60",
+          upsert: true
+        });
+
+      if (error) {
+        console.error("Error al subir a Supabase:", error);
+        let hint = error.message;
+        if (/row-level security|policy/i.test(hint)) {
+          hint = "Faltan las políticas SQL en Supabase (ejecuta supabase-setup.sql en SQL Editor).";
+        } else if (/bucket not found/i.test(hint)) {
+          hint = 'No existe el bucket "fotos" en Storage. Créalo como Public bucket.';
+        }
+        setPhotoStatus(`❌ No se pudo guardar la foto ${slot + 1}: ${hint}`, "error");
+        return;
+      }
+
+      setPhotoStatus(
+        `✅ ¡Foto ${slot + 1} guardada! Ya se ve desde cualquier teléfono ❤️`,
+        "success",
+        5000
+      );
+      launchConfettiBurst(30);
+    } catch (err) {
+      console.error("Error inesperado al subir:", err);
+      setPhotoStatus(
+        `❌ Ocurrió un error al subir la foto ${slot + 1}. Intenta de nuevo.`,
+        "error"
+      );
+    } finally {
+      isUploadingSlot[slot] = false;
+      photoBox.classList.remove("uploading");
+      fileInput.value = "";
+    }
   });
 });
 
-// Guardar las fotos elegidas dentro de la carpeta img/ (o descargarlas ya nombradas foto1.jpg..foto4.jpg)
+// Respaldo: guardar las fotos elegidas dentro de la carpeta img/ (si Supabase no está configurado)
 async function exportSelectedPhotosToImg() {
   const hasAnyFile = selectedPhotoFiles.some((f) => f !== null);
   if (!hasAnyFile) {
@@ -358,7 +495,6 @@ async function exportSelectedPhotosToImg() {
     return;
   }
 
-  // En Chrome/Edge de escritorio permite elegir la carpeta local img/ y guardar directo ahí
   if ("showDirectoryPicker" in window) {
     try {
       const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
@@ -371,14 +507,13 @@ async function exportSelectedPhotosToImg() {
         await writable.write(jpegBlob);
         await writable.close();
       }
-      alert("¡Listo! Las fotos se guardaron como foto1.jpg - foto4.jpg en la carpeta seleccionada. Ya puedes subir esa carpeta img/ a tu repositorio de Git.");
+      alert("¡Listo! Las fotos se guardaron como foto1.jpg - foto4.jpg en la carpeta seleccionada.");
       return;
     } catch (err) {
       if (err.name === "AbortError") return;
     }
   }
 
-  // Respaldo para celular u otros navegadores: descarga cada foto ya renombrada para moverla/subirla a img/
   let count = 0;
   for (let i = 0; i < selectedPhotoFiles.length; i++) {
     const file = selectedPhotoFiles[i];
@@ -397,11 +532,18 @@ async function exportSelectedPhotosToImg() {
       await new Promise((r) => setTimeout(r, 250));
     }
   }
-  alert("Fotos descargadas como foto1.jpg - foto4.jpg. Guárdalas dentro de la carpeta img/ y súbelas al repositorio de Git para que queden permanentes.");
+  alert("Fotos descargadas como foto1.jpg - foto4.jpg.");
 }
 
-document.getElementById("export-photos-btn").addEventListener("click", exportSelectedPhotosToImg);
-document.getElementById("polaroid-export-btn").addEventListener("click", exportSelectedPhotosToImg);
+if (exportPhotosModalBtn) {
+  exportPhotosModalBtn.addEventListener("click", exportSelectedPhotosToImg);
+}
+const polaroidExportBtn = document.getElementById("polaroid-export-btn");
+if (polaroidExportBtn) {
+  polaroidExportBtn.addEventListener("click", exportSelectedPhotosToImg);
+}
+
+loadInitialPhotos();
 
 /* =========================================================
    PREGUNTA FINAL JUGUETONA Y CUPÓN

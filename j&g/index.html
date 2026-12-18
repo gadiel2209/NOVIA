@@ -210,8 +210,8 @@
       <div class="polaroid-grid">
         <div class="polaroid-card tilt-left">
           <div class="polaroid-photo" data-slot="0" title="Haz clic para subir o cambiar esta foto">
-            <img id="photo-img-0" src="img/foto1.jpg" alt="Recuerdo 1" onerror="this.classList.add('hidden'); document.getElementById('photo-ph-0').classList.remove('hidden');" />
-            <div class="photo-placeholder hidden" id="photo-ph-0">
+            <img id="photo-img-0" alt="Recuerdo 1" class="hidden" />
+            <div class="photo-placeholder" id="photo-ph-0">
               <span>💑</span>
               <p>Subir foto 1</p>
             </div>
@@ -222,8 +222,8 @@
 
         <div class="polaroid-card tilt-right">
           <div class="polaroid-photo" data-slot="1" title="Haz clic para subir o cambiar esta foto">
-            <img id="photo-img-1" src="img/foto2.jpg" alt="Recuerdo 2" onerror="this.classList.add('hidden'); document.getElementById('photo-ph-1').classList.remove('hidden');" />
-            <div class="photo-placeholder hidden" id="photo-ph-1">
+            <img id="photo-img-1" alt="Recuerdo 2" class="hidden" />
+            <div class="photo-placeholder" id="photo-ph-1">
               <span>😍</span>
               <p>Subir foto 2</p>
             </div>
@@ -234,8 +234,8 @@
 
         <div class="polaroid-card tilt-left-sm">
           <div class="polaroid-photo" data-slot="2" title="Haz clic para subir o cambiar esta foto">
-            <img id="photo-img-2" src="img/foto3.jpg" alt="Recuerdo 3" onerror="this.classList.add('hidden'); document.getElementById('photo-ph-2').classList.remove('hidden');" />
-            <div class="photo-placeholder hidden" id="photo-ph-2">
+            <img id="photo-img-2" alt="Recuerdo 3" class="hidden" />
+            <div class="photo-placeholder" id="photo-ph-2">
               <span>🥰</span>
               <p>Subir foto 3</p>
             </div>
@@ -246,8 +246,8 @@
 
         <div class="polaroid-card tilt-right-sm">
           <div class="polaroid-photo" data-slot="3" title="Haz clic para subir o cambiar esta foto">
-            <img id="photo-img-3" src="img/foto4.jpg" alt="Recuerdo 4" onerror="this.classList.add('hidden'); document.getElementById('photo-ph-3').classList.remove('hidden');" />
-            <div class="photo-placeholder hidden" id="photo-ph-3">
+            <img id="photo-img-3" alt="Recuerdo 4" class="hidden" />
+            <div class="photo-placeholder" id="photo-ph-3">
               <span>🥂</span>
               <p>Subir foto 4</p>
             </div>
@@ -257,10 +257,13 @@
         </div>
       </div>
 
-      <!-- Barra para guardar/descargar las fotos elegidas listas para la carpeta img/ del repositorio -->
+      <!-- Estado de subida automática a la nube (Supabase) -->
+      <p id="photo-upload-status" class="photo-upload-status hidden" role="status" aria-live="polite"></p>
+
+      <!-- Barra de respaldo (solo se muestra si aún no conectas Supabase) -->
       <div id="polaroid-save-bar" class="polaroid-save-bar hidden">
         <p class="polaroid-save-note">
-          ¿Quieres conservar estas fotos en la página? Guárdalas aquí ya nombradas para la carpeta <code>img/</code> del repositorio:
+          ¿Quieres conservar estas fotos sin conectar Supabase? Guárdalas aquí ya nombradas para la carpeta <code>img/</code> del repositorio:
         </p>
         <button id="polaroid-export-btn" class="secondary-btn small-btn" title="Guardar o descargar las fotos como foto1.jpg - foto4.jpg">
           📁 Guardar fotos en img/
@@ -343,7 +346,7 @@
         </label>
       </div>
       <div class="modal-footer">
-        <button id="export-photos-btn" class="secondary-btn" title="Guarda las fotos nuevas directamente en tu carpeta img/">
+        <button id="export-photos-btn" class="secondary-btn" title="Respaldo: guarda las fotos nuevas localmente para la carpeta img/">
           📁 Guardar fotos en img/
         </button>
         <button id="preview-mode-btn" class="secondary-btn" title="Oculta el botón de editar para enviársela">
@@ -356,6 +359,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
 </body>
 </html>
